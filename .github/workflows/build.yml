@@ -33,7 +33,8 @@ jobs:
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application#' android/app/src/main/AndroidManifest.xml
 
       - name: Set repo for updates
-        run: sed -i "s#REPO_PLACEHOLDER#${{ github.repository }}#" lib/main.dart
+        run: |
+          sed -i "s#REPO_PLACEHOLDER#${{ github.repository }}#" lib/main.dart
 
       - run: flutter pub get
 
@@ -41,7 +42,9 @@ jobs:
 
       - name: Read version
         id: ver
-        run: echo "v=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')" >> $GITHUB_OUTPUT
+        run: |
+          VER=$(grep '^version:' pubspec.yaml | cut -d' ' -f2 | cut -d+ -f1)
+          echo "v=$VER" >> "$GITHUB_OUTPUT"
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
