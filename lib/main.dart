@@ -155,9 +155,6 @@ class _HomePageState extends State<HomePage> {
           case OtaStatus.INSTALLING:
             _done('جاري التثبيت...');
             break;
-          case OtaStatus.INSTALLATION_DONE:
-            _done('تم التثبيت');
-            break;
           case OtaStatus.ALREADY_RUNNING_ERROR:
             _fail('التحميل شغّال بالفعل');
             break;
