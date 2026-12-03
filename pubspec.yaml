@@ -14,7 +14,6 @@ dependencies:
   open_filex: ^4.5.0
   path_provider: ^2.1.4
   html: ^0.15.4
-  gal: ^2.3.0
   package_info_plus: ^8.1.0
 
 flutter:

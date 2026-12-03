@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
@@ -160,7 +159,7 @@ class DownloadTask extends ChangeNotifier {
       } else {
         savedPath = file?.path;
         status = DlStatus.done;
-        if (file != null) await _saveGallery(file);
+        galleryNote = 'محفوظ في مجلد التطبيق، اضغط فتح لتشغيله';
       }
     } catch (e) {
       if (_cancel) {
@@ -298,21 +297,6 @@ class DownloadTask extends ChangeNotifier {
         if (attempt >= 3) rethrow;
         await Future.delayed(const Duration(seconds: 1));
       }
-    }
-  }
-
-  Future<void> _saveGallery(File file) async {
-    try {
-      if (!await Gal.hasAccess()) {
-        if (!await Gal.requestAccess()) {
-          galleryNote = 'لم يتم السماح بالحفظ في المعرض، الملف في مجلد التطبيق';
-          return;
-        }
-      }
-      await Gal.putVideo(file.path);
-      galleryNote = 'تم الحفظ في معرض الفيديو';
-    } catch (_) {
-      galleryNote = 'تعذّر الحفظ في المعرض، الملف في مجلد التطبيق';
     }
   }
 }
