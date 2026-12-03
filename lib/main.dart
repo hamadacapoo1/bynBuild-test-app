@@ -4,8 +4,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:ota_update/ota_update.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// بيتعبّى تلقائيًا أثناء البناء على GitHub باسم الريبو (user/repo).
@@ -157,44 +158,74 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void _download(String url) {
+  Future<void> _download(String url) async {
     setState(() {
       _status = 'جاري التحميل...';
       _progress = 0;
     });
+    final client = http.Client();
     try {
-      OtaUpdate()
-          .execute(url, destinationFilename: 'update.apk')
-          .listen((event) {
-        switch (event.status) {
-          case OtaStatus.DOWNLOADING:
-            final p = double.tryParse(event.value ?? '') ?? 0;
-            setState(() {
-              _progress = p / 100;
-              _status = 'جاري التحميل ${p.toStringAsFixed(0)}%';
-            });
-            break;
-          case OtaStatus.INSTALLING:
-            _done('جاري التثبيت...');
-            break;
-          case OtaStatus.ALREADY_RUNNING_ERROR:
-            _fail('التحميل شغّال بالفعل');
-            break;
-          case OtaStatus.PERMISSION_NOT_GRANTED_ERROR:
-            _fail('لم يتم منح صلاحية التثبيت');
-            break;
-          case OtaStatus.CHECKSUM_ERROR:
-            _fail('الملف غير سليم');
-            break;
-          case OtaStatus.CANCELED:
-            _fail('تم إلغاء التحديث');
-            break;
-          default:
-            _fail('فشل تحميل أو تثبيت التحديث');
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/update.apk');
+      if (await file.exists()) await file.delete();
+
+      final res = await client
+          .send(http.Request('GET', Uri.parse(url)))
+          .timeout(const Duration(seconds: 30));
+      if (res.statusCode != 200) {
+        _fail('فشل التحميل (${res.statusCode})');
+        return;
+      }
+      final total = res.contentLength ?? 0;
+      var got = 0;
+      var lastPct = -1;
+      final sink = file.openWrite();
+      try {
+        await for (final chunk in res.stream) {
+          sink.add(chunk);
+          got += chunk.length;
+          if (total > 0) {
+            final pct = (got * 100 / total).floor();
+            if (pct != lastPct && mounted) {
+              lastPct = pct;
+              setState(() {
+                _progress = got / total;
+                _status = 'جاري التحميل $pct%';
+              });
+            }
+          }
         }
-      }, onError: (_) => _fail('فشل تحميل التحديث'));
+      } finally {
+        await sink.close();
+      }
+      if (got == 0 || (total > 0 && got != total)) {
+        _fail('الملف غير مكتمل، حاول مرة أخرى');
+        return;
+      }
+
+      if (mounted) {
+        setState(() {
+          _progress = null;
+          _status = 'جاري التثبيت...';
+        });
+      }
+      final r = await OpenFilex.open(file.path,
+          type: 'application/vnd.android.package-archive');
+      if (r.type == ResultType.done) {
+        _done('');
+      } else if (r.type == ResultType.permissionDenied) {
+        _fail('اسمح للتطبيق بتثبيت التطبيقات ثم اضغط تحديث مرة أخرى');
+      } else {
+        _fail('تعذّر فتح شاشة التثبيت');
+      }
+    } on SocketException {
+      _fail('انقطع الاتصال بالإنترنت');
+    } on TimeoutException {
+      _fail('انتهت مهلة الاتصال');
     } catch (_) {
-      _fail('فشل بدء التحميل');
+      _fail('فشل تحميل التحديث');
+    } finally {
+      client.close();
     }
   }
 
