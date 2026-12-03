@@ -1,0 +1,17 @@
+name: test_app
+description: تطبيق تجريبي
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  ota_update: ^6.1.0
+  package_info_plus: ^8.1.0
+
+flutter:
+  uses-material-design: true
