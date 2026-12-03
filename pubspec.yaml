@@ -10,7 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   http: ^1.2.2
-  ota_update: ^6.1.0
+  ota_update: ^6.0.0
   package_info_plus: ^8.1.0
 
 flutter:
