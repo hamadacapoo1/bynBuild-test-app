@@ -32,6 +32,22 @@ jobs:
         run: |
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application#' android/app/src/main/AndroidManifest.xml
 
+      - name: Fix plugin compileSdk
+        run: |
+          cat > /tmp/fix.gradle <<'EOF'
+          subprojects {
+              afterEvaluate { project ->
+                  if (project.name != 'app' && project.hasProperty('android')) {
+                      project.android {
+                          compileSdkVersion 34
+                      }
+                  }
+              }
+          }
+          EOF
+          cat android/build.gradle >> /tmp/fix.gradle
+          mv /tmp/fix.gradle android/build.gradle
+
       - name: Set repo for updates
         run: |
           sed -i "s#REPO_PLACEHOLDER#${{ github.repository }}#" lib/main.dart
