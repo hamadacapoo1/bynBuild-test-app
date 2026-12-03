@@ -1,7 +1,7 @@
 name: test_app
 description: تطبيق تجريبي
 publish_to: 'none'
-version: 1.0.0+2
+version: 1.0.1+2
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   http: ^1.2.2
+  url_launcher: ^6.3.1
   ota_update: ^6.0.0
   package_info_plus: ^8.1.0
 

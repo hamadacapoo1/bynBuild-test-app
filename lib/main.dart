@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:ota_update/ota_update.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// بيتعبّى تلقائيًا أثناء البناء على GitHub باسم الريبو (user/repo).
 const String kGithubRepo = 'REPO_PLACEHOLDER';
@@ -36,9 +37,30 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  final _searchCtrl = TextEditingController();
   bool _busy = false;
   String _status = '';
   double? _progress; // null = غير محدد
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search(String q) async {
+    q = q.trim();
+    if (q.isEmpty) return;
+    try {
+      final ok = await launchUrl(
+        Uri.https('www.google.com', '/search', {'q': q}),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ok) _msg('تعذّر فتح البحث');
+    } catch (_) {
+      _msg('تعذّر فتح البحث');
+    }
+  }
 
   void _msg(String text) {
     if (!mounted) return;
@@ -191,28 +213,52 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
+      body: SafeArea(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            FilledButton(
-              onPressed: _busy ? null : _checkUpdate,
-              style: FilledButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 36, vertical: 18),
-                textStyle: const TextStyle(fontSize: 18),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: SearchBar(
+                controller: _searchCtrl,
+                hintText: 'ابحث...',
+                leading: const Icon(Icons.search),
+                textInputAction: TextInputAction.search,
+                onSubmitted: _search,
+                trailing: [
+                  IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: _searchCtrl.clear,
+                  ),
+                ],
               ),
-              child: const Text('تحديث البرنامج'),
             ),
-            if (_busy) ...[
-              const SizedBox(height: 24),
-              SizedBox(
-                width: 220,
-                child: LinearProgressIndicator(value: _progress),
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FilledButton(
+                      onPressed: _busy ? null : _checkUpdate,
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 36, vertical: 18),
+                        textStyle: const TextStyle(fontSize: 18),
+                      ),
+                      child: const Text('تحديث البرنامج'),
+                    ),
+                    if (_busy) ...[
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: 220,
+                        child: LinearProgressIndicator(value: _progress),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(_status),
+                    ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 12),
-              Text(_status),
-            ],
+            ),
           ],
         ),
       ),
