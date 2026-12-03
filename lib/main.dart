@@ -9,6 +9,8 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'link_tab.dart';
+
 /// بيتعبّى تلقائيًا أثناء البناء على GitHub باسم الريبو (user/repo).
 const String kGithubRepo = 'REPO_PLACEHOLDER';
 
@@ -25,7 +27,42 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.indigo),
       builder: (context, child) =>
           Directionality(textDirection: TextDirection.rtl, child: child!),
-      home: const HomePage(),
+      home: const Shell(),
+    );
+  }
+}
+
+class Shell extends StatefulWidget {
+  const Shell({super.key});
+
+  @override
+  State<Shell> createState() => _ShellState();
+}
+
+class _ShellState extends State<Shell> {
+  int _i = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _i,
+        children: const [HomePage(), LinkTab()],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _i,
+        onDestinationSelected: (i) => setState(() => _i = i),
+        destinations: const [
+          NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'الرئيسية'),
+          NavigationDestination(
+              icon: Icon(Icons.link),
+              selectedIcon: Icon(Icons.link),
+              label: 'تحويل الرابط'),
+        ],
+      ),
     );
   }
 }
